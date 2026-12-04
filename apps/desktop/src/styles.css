@@ -1,0 +1,789 @@
+:root {
+  color-scheme: light dark;
+  font-family: "Segoe UI", sans-serif;
+  background: var(--bg-app);
+  color: var(--text-strong);
+
+  /* ---- 调色板：亮色（米色系）为默认值，暗色在下方媒体查询里覆盖 ---- */
+  --bg-app: #f4f1ea; /* 应用背景 */
+  --bg-raised: #fffdf8; /* 标题栏/工具栏/结果面板等浮起表面 */
+  --bg-panel: #f7f3ec; /* 侧栏/检查器 */
+  --bg-tabs: #efe8dc; /* 选项卡条 */
+  --bg-hover: #fff7ee; /* 行悬停/选中底色 */
+  --bg-input: #ffffff; /* 输入框/按钮底色 */
+
+  --text-strong: #1d1a16;
+  --text-body: #4a423a;
+  --text-muted: #6d645b;
+
+  --border: #d8cfc2; /* 常规分隔线 */
+  --border-soft: #e4dccf; /* 更浅的分隔线 */
+  --border-input: #c9bba8; /* 输入框边框 */
+
+  --accent: #8a5a2b; /* 主色（棕） */
+  --accent-soft: rgb(138 90 43 / 15%);
+  --on-accent: #ffffff; /* 主色按钮上的文字 */
+
+  --success-bg: #eef6ec;
+  --success-text: #2e6b2a;
+  --success-border: #b9d6b0;
+  --warn-bg: #fdf0e4;
+  --warn-text: #9a4d12;
+  --warn-border: #e4bd92;
+  --error-text: #9b2c2c;
+
+  /* PDF 页面是白纸，画布两种主题下都保持白底 */
+  --canvas-bg: #ffffff;
+  --canvas-shadow: 0 8px 28px rgb(40 30 10 / 12%);
+
+  /* 画布选区矩形/角标（画布恒为白底，两种主题共用） */
+  --rect-border: rgb(37 99 235 / 75%);
+  --rect-fill: rgb(37 99 235 / 12%);
+  --rect-badge-bg: rgb(37 99 235 / 85%);
+  --rect-badge-text: #ffffff;
+  --rect-remove-bg: #2563eb;
+  --rect-remove-bg-hover: #1d4ed8;
+
+  /* 结果面板行芯片（diff-chip / annot-row / 水印行）：亮色与浮起面同底同边，暗色在下方做内凹微调 */
+  --chip-bg: var(--bg-raised);
+  --chip-border: var(--border-soft);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg-app: #191713;
+    --bg-raised: #24211a;
+    --bg-panel: #1e1b16;
+    --bg-tabs: #151310;
+    --bg-hover: #2e2920;
+    --bg-input: #2a2721;
+
+    --text-strong: #f0ece3;
+    --text-body: #cdc6b9;
+    --text-muted: #99907f;
+
+    --border: #3a352b;
+    --border-soft: #322e25;
+    --border-input: #4b4536;
+
+    --accent: #cf9756;
+    --accent-soft: rgb(207 151 86 / 18%);
+    --on-accent: #241b0f;
+
+    --success-bg: #263d24;
+    --success-text: #abd8a3;
+    --success-border: #4a6b43;
+    --warn-bg: #3e2e1a;
+    --warn-text: #edb98a;
+    --warn-border: #6d5533;
+    --error-text: #e8938f;
+
+    /* 对比面板暗色精调：徽标底色与浮起面拉开亮度差、边框提亮，
+       让“相同/有变化”胶囊和 diff 芯片在深底上轮廓清晰（文字对底色对比度仍 ≥ 7:1） */
+    --chip-bg: #1b1813;
+    --chip-border: #46402f;
+
+    --canvas-shadow: 0 8px 28px rgb(0 0 0 / 50%);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  height: 100vh;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.titlebar .brand {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.titlebar-file {
+  color: var(--text-muted);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titlebar input {
+  width: 160px;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 12px;
+  background: var(--bg-tabs);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  border-radius: 0;
+  padding: 10px 18px;
+  color: var(--text-body);
+}
+
+.tab.active {
+  border-bottom-color: var(--accent);
+  background: var(--bg-raised);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 260px 1fr 340px;
+  min-height: 0;
+}
+
+.sidebar,
+.inspector {
+  padding: 14px;
+  overflow: auto;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  min-height: 0;
+}
+
+.group {
+  margin-bottom: 16px;
+}
+
+.group h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.group-actions {
+  display: grid;
+  gap: 4px;
+}
+
+.action {
+  display: grid;
+  text-align: left;
+  gap: 2px;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 8px 10px;
+}
+
+.action:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.action.active {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.action-label {
+  font-weight: 500;
+}
+
+.action-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.panel h2 {
+  margin: 0 0 4px;
+}
+
+.panel-hint {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.panel form {
+  display: grid;
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-body);
+}
+
+.field input[type="text"],
+.field input[type="number"],
+.field input[type="password"],
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  background: var(--bg-input);
+  color: var(--text-strong);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field input[type="color"] {
+  width: 44px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+
+.field-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field code {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  padding: 10px;
+}
+
+.notice {
+  margin: 12px 0 0;
+  padding: 10px;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--text-strong);
+}
+
+.toolbar-spacer {
+  flex: 1;
+}
+
+.inspector {
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+
+.stage {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+}
+
+.toolbar,
+.pager {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.pager {
+  border-bottom: 0;
+  border-top: 1px solid var(--border-soft);
+  justify-content: center;
+}
+
+.canvas-wrap {
+  overflow: auto;
+  display: grid;
+  place-items: start center;
+  padding: 24px;
+}
+
+.canvas-stack {
+  position: relative;
+}
+
+.canvas-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.canvas-overlay.drag {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.rect-box {
+  position: absolute;
+  border: 1.5px solid var(--rect-border);
+  background: var(--rect-fill);
+  pointer-events: none;
+}
+
+.rect-box.dragging {
+  border-style: dashed;
+}
+
+.rect-label {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--rect-badge-bg);
+  color: var(--rect-badge-text);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* 已画的多区域矩形：本体仍不拦截指针（拖新框可从上面划过），仅 × 角标可点 */
+.rect-box.region .region-remove {
+  pointer-events: auto;
+  position: absolute;
+  right: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--rect-remove-bg);
+  color: var(--rect-badge-text);
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rect-box.region .region-remove:hover {
+  background: var(--rect-remove-bg-hover);
+}
+
+canvas {
+  background: var(--canvas-bg);
+  box-shadow: var(--canvas-shadow);
+}
+
+button {
+  border: 1px solid var(--border-input);
+  background: var(--bg-input);
+  color: var(--text-strong);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.file-list {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.file-list button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.file-list .file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-list .file-close {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.file-list .file-close:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.file-list button.active {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.empty {
+  margin: auto;
+  color: var(--text-muted);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 6px 8px;
+  margin: 0;
+}
+
+dt {
+  color: var(--text-muted);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  color: var(--error-text);
+  white-space: pre-wrap;
+}
+
+.bookmark-list {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bookmark-list button {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.page-text {
+  grid-column: 1 / -1;
+  max-height: 8em;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.password-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.password-row input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+/* ---- 运行结果面板（批注列表 / 文档对比） ---- */
+
+.result-panel {
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.result-panel h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.result-close {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 6px;
+}
+
+.result-close:hover {
+  color: var(--text-strong);
+}
+
+.result-files {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.result-sub {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.result-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.compare-grid dt {
+  color: var(--text-muted);
+}
+
+.compare-grid dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.badge.same {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.badge.changed {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1px solid var(--warn-border);
+}
+
+.diff-list,
+.annot-list {
+  display: grid;
+  gap: 6px;
+}
+
+.diff-chip,
+.annot-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px solid var(--chip-border);
+  border-radius: 6px;
+  background: var(--chip-bg);
+}
+
+.diff-chip:hover,
+.annot-row:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.diff-page,
+.annot-page {
+  flex: none;
+  min-width: 44px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.diff-detail {
+  font-size: 12px;
+  color: var(--text-body);
+}
+
+.annot-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.annot-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.annot-contents {
+  font-size: 13px;
+  color: var(--text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- 画布已画区域列表（删除区域文字表单内） ---- */
+
+.regions-block {
+  gap: 6px;
+}
+
+.regions-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.regions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.regions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.regions-index {
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.regions-row code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.regions-remove {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.regions-remove:hover {
+  color: var(--error-text);
+  border-color: var(--error-text);
+}
+
+.regions-clear {
+  justify-self: start;
+  font-size: 12px;
+  padding: 3px 10px;
+}
+
+/* ---- 打印（issue #16）：打印容器平时不渲染；window.print() 期间隐藏应用界面，
+   每页图占满一屏并强制分页，保证一张图对应一张纸 ---- */
+.print-root {
+  display: none;
+}
+
+@media print {
+  .app {
+    display: none;
+  }
+  .print-root {
+    display: block;
+  }
+  .print-page {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    object-fit: contain;
+    page-break-after: always;
+    break-after: page;
+  }
+  .print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  @page {
+    margin: 0;
+  }
+}

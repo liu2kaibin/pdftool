@@ -1,0 +1,21 @@
+# Build artifacts
+/target/
+apps/desktop/target/
+
+# Frontend
+node_modules/
+apps/desktop/dist/
+apps/desktop/src-tauri/gen/schemas/
+
+# Local output
+demo_out/
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
+*.tsbuildinfo
+
+# Test artifacts
+.playwright-cli/

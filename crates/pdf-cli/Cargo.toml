@@ -1,0 +1,19 @@
+[package]
+name = "pdf-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pdftool"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+pdf-core = { path = "../pdf-core" }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+image.workspace = true
+lopdf.workspace = true
