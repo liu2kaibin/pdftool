@@ -79,6 +79,10 @@ pdftool security encrypt in.pdf -o out.pdf --user-password secret --owner-passwo
 
 Run `pdftool --help` for the full command surface.
 
+## License
+
+MIT — see [LICENSE](LICENSE).
+
 ## Known limitations
 
 - Text deletion / font swap work at the operator level with line-origin granularity: `TJ` arrays
